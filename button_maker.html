@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ボタン画像ジェネレーター</title>
+<style>
+  :root{
+    --ink:#1d2b3a; --accent:#3C5F86; --paper:#f4f1ea; --card:#ffffff;
+    --line:#dcd6ca; --muted:#7a7367;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Hiragino Kaku Gothic ProN","Meiryo",sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+    padding:40px 20px;
+    background-image:radial-gradient(var(--line) 1px,transparent 1px);
+    background-size:22px 22px;
+  }
+  .wrap{max-width:760px;margin:0 auto}
+  header{margin-bottom:32px}
+  h1{
+    font-size:30px;font-weight:800;letter-spacing:-.02em;
+    display:flex;align-items:center;gap:12px;
+  }
+  h1 .dot{width:16px;height:16px;border-radius:50%;background:var(--accent);display:inline-block}
+  header p{color:var(--muted);margin-top:8px;font-size:14px;line-height:1.7}
+
+  .panel{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:28px;margin-bottom:24px;
+    box-shadow:6px 6px 0 rgba(60,95,134,.08);
+  }
+  .field{margin-bottom:22px}
+  .field:last-child{margin-bottom:0}
+  label{display:block;font-size:13px;font-weight:700;margin-bottom:8px;letter-spacing:.02em}
+  input[type=text]{
+    width:100%;padding:12px 14px;font-size:16px;
+    border:1px solid var(--line);border-radius:10px;background:#fff;
+    font-family:inherit;
+  }
+  input[type=text]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(60,95,134,.15)}
+
+  .segmented{display:flex;gap:8px;flex-wrap:wrap}
+  .seg{
+    flex:1;min-width:120px;cursor:pointer;
+    border:1px solid var(--line);border-radius:10px;padding:12px;
+    text-align:center;font-size:14px;font-weight:700;background:#fff;
+    transition:.15s;
+  }
+  .seg input{display:none}
+  .seg.active{border-color:var(--accent);background:rgba(60,95,134,.07);color:var(--accent)}
+  .seg small{display:block;font-weight:400;color:var(--muted);font-size:11px;margin-top:3px}
+
+  .icons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .ic{
+    cursor:pointer;border:1px solid var(--line);border-radius:10px;
+    padding:12px 6px;text-align:center;background:#fff;transition:.15s;
+  }
+  .ic input{display:none}
+  .ic.active{border-color:var(--accent);background:rgba(60,95,134,.07)}
+  .ic svg{display:block;margin:0 auto 4px}
+  .ic span{font-size:11px;color:var(--muted)}
+
+  .preview-area{
+    background:#e9e4da;border:1px solid var(--line);border-radius:16px;
+    padding:48px 24px;display:flex;align-items:center;justify-content:center;
+    min-height:140px;margin-bottom:20px;
+  }
+  .meta{font-size:12px;color:var(--muted);text-align:center;margin-bottom:20px}
+  .actions{display:flex;gap:12px;flex-wrap:wrap}
+  button.dl{
+    flex:1;min-width:160px;cursor:pointer;border:none;border-radius:10px;
+    padding:14px;font-size:15px;font-weight:700;font-family:inherit;
+    background:var(--accent);color:#fff;transition:.15s;
+  }
+  button.dl:hover{filter:brightness(1.08)}
+  button.copy{
+    flex:1;min-width:160px;cursor:pointer;border:1px solid var(--accent);
+    border-radius:10px;padding:14px;font-size:15px;font-weight:700;
+    font-family:inherit;background:#fff;color:var(--accent);transition:.15s;
+  }
+  button.copy:hover{background:rgba(60,95,134,.07)}
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120%);
+    background:var(--ink);color:#fff;padding:12px 20px;border-radius:10px;
+    font-size:14px;transition:.3s;z-index:10;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="dot"></span>ボタン画像ジェネレーター</h1>
+    <p>文言を入力してタイプとアイコンを選ぶと、文字数に合わせたサイズのボタンが SVG（ベクター画像）として生成されます。そのままダウンロードして配布できます。</p>
+  </header>
+
+  <div class="panel">
+    <div class="field">
+      <label>ボタンの文言</label>
+      <input type="text" id="txt" value="使い方ガイド" placeholder="ここに文言を入力">
+    </div>
+
+    <div class="field">
+      <label>タイプ</label>
+      <div class="segmented" id="typeGroup">
+        <label class="seg" data-type="typeA">
+          <input type="radio" name="type" value="typeA">
+          タイプA<small>塗りつぶし</small>
+        </label>
+        <label class="seg active" data-type="typeB">
+          <input type="radio" name="type" value="typeB" checked>
+          タイプB<small>枠線・アイコン</small>
+        </label>
+      </div>
+    </div>
+
+    <div class="field" id="iconField">
+      <label>アイコン（タイプBのみ）</label>
+      <div class="icons" id="iconGroup">
+        <label class="ic active" data-icon="bulb"><input type="radio" name="icon" value="bulb" checked><span class="iconsvg"></span><span>電球</span></label>
+        <label class="ic" data-icon="book"><input type="radio" name="icon" value="book"><span class="iconsvg"></span><span>本</span></label>
+        <label class="ic" data-icon="question"><input type="radio" name="icon" value="question"><span class="iconsvg"></span><span>？</span></label>
+        <label class="ic" data-icon="none"><input type="radio" name="icon" value="none"><span class="iconsvg">—</span><span>なし</span></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="preview-area" id="preview"></div>
+    <div class="meta" id="meta"></div>
+    <div class="actions">
+      <button class="dl" id="dlBtn">.svg をダウンロード</button>
+      <button class="copy" id="copyBtn">SVGコードをコピー</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== Difyのコードノードと完全に同じ生成ロジック =====
+function iconPath(name, color){
+  const t = {
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.3 1 2.5h6c0-1.2.3-1.8 1-2.5A6 6 0 0 0 12 3z" stroke="'+color+'" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    book: '<path d="M4 5a2 2 0 0 1 2-2h7v16H6a2 2 0 0 0-2 2V5zM20 5a2 2 0 0 0-2-2h-3v16h3a2 2 0 0 1 2 2V5z" stroke="'+color+'" stroke-width="2" fill="none" stroke-linejoin="round"/>',
+    question: '<circle cx="12" cy="12" r="9" stroke="'+color+'" stroke-width="2" fill="none"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .8-1 1.7M12 16h.01" stroke="'+color+'" stroke-width="2" fill="none" stroke-linecap="round"/>',
+    none: ''
+  };
+  return t[name] !== undefined ? t[name] : '';
+}
+function textWidth(s){
+  let w=0;
+  for(const ch of s){ w += (ch.codePointAt(0) > 0xFF) ? 16 : 9; }
+  return w;
+}
+function esc(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function makeSvg(type, text, icon){
+  const H=44, FONT=16;
+  const safe = esc(text);
+  const tw = textWidth(text);
+  if(type==='typeA'){
+    const bg='#3C5F86', fg='#FFFFFF', radius=10, pad=70;
+    const width = tw + pad*2;
+    return {svg:
+      '<svg width="'+width+'" height="'+H+'" viewBox="0 0 '+width+' '+H+'" xmlns="http://www.w3.org/2000/svg">'+
+      '<rect width="'+width+'" height="'+H+'" rx="'+radius+'" fill="'+bg+'"/>'+
+      '<text x="'+Math.floor(width/2)+'" y="'+Math.floor(H/2)+'" dominant-baseline="central" text-anchor="middle" '+
+      'font-family="Meiryo" font-size="'+FONT+'" font-weight="700" fill="'+fg+'">'+safe+'</text></svg>', width};
+  } else {
+    const line='#3C5F86', fg='#3C5F86', bg='#FFFFFF', radius=22, pad=32, gap=10, iconSize=20;
+    const ipath = (icon!=='none') ? iconPath(icon, fg) : '';
+    const hasIcon = ipath !== '';
+    const iconBlockW = hasIcon ? (iconSize+gap) : 0;
+    const contentW = iconBlockW + tw;
+    const width = contentW + pad*2;
+    const left = (width - contentW)/2;
+    let parts = '<rect x="1" y="1" width="'+(width-2)+'" height="'+(H-2)+'" rx="'+radius+'" fill="'+bg+'" stroke="'+line+'" stroke-width="2"/>';
+    let textX;
+    if(hasIcon){
+      const iconX=left, iconY=(H-iconSize)/2, scale=iconSize/24;
+      parts += '<g transform="translate('+iconX+','+iconY+') scale('+scale+')">'+ipath+'</g>';
+      textX = left + iconBlockW + tw/2;
+    } else { textX = width/2; }
+    parts += '<text x="'+textX+'" y="'+Math.floor(H/2)+'" dominant-baseline="central" text-anchor="middle" '+
+      'font-family="Meiryo" font-size="'+FONT+'" font-weight="700" fill="'+fg+'">'+safe+'</text>';
+    return {svg:'<svg width="'+width+'" height="'+H+'" viewBox="0 0 '+width+' '+H+'" xmlns="http://www.w3.org/2000/svg">'+parts+'</svg>', width};
+  }
+}
+
+// ===== UI制御 =====
+let curType='typeB', curIcon='bulb';
+
+function render(){
+  const text = document.getElementById('txt').value || ' ';
+  const {svg, width} = makeSvg(curType, text, curIcon);
+  document.getElementById('preview').innerHTML = svg;
+  document.getElementById('meta').textContent = 'サイズ: ' + width + ' × 44 px ／ 形式: SVG（ベクター）';
+  return {svg, text};
+}
+
+// アイコンプレビューを各ボタンに描画
+document.querySelectorAll('.ic').forEach(el=>{
+  const name = el.dataset.icon;
+  const slot = el.querySelector('.iconsvg');
+  if(name!=='none'){
+    slot.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24">'+iconPath(name,'#3C5F86')+'</svg>';
+  }
+});
+
+// タイプ選択
+document.getElementById('typeGroup').addEventListener('click', e=>{
+  const seg = e.target.closest('.seg'); if(!seg) return;
+  curType = seg.dataset.type;
+  document.querySelectorAll('.seg').forEach(s=>s.classList.remove('active'));
+  seg.classList.add('active');
+  seg.querySelector('input').checked = true;
+  document.getElementById('iconField').style.opacity = (curType==='typeA') ? .4 : 1;
+  document.getElementById('iconField').style.pointerEvents = (curType==='typeA') ? 'none' : 'auto';
+  render();
+});
+
+// アイコン選択
+document.getElementById('iconGroup').addEventListener('click', e=>{
+  const ic = e.target.closest('.ic'); if(!ic) return;
+  curIcon = ic.dataset.icon;
+  document.querySelectorAll('.ic').forEach(s=>s.classList.remove('active'));
+  ic.classList.add('active');
+  ic.querySelector('input').checked = true;
+  render();
+});
+
+document.getElementById('txt').addEventListener('input', render);
+
+// ダウンロード
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1800);
+}
+document.getElementById('dlBtn').addEventListener('click', ()=>{
+  const {svg, text} = render();
+  const blob = new Blob([svg], {type:'image/svg+xml'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const fname = (text.trim().replace(/[\\/:*?"<>|]/g,'_').slice(0,20) || 'button') + '.svg';
+  a.href=url; a.download=fname; a.click();
+  URL.revokeObjectURL(url);
+  toast('ダウンロードしました: '+fname);
+});
+document.getElementById('copyBtn').addEventListener('click', async ()=>{
+  const {svg} = render();
+  try{ await navigator.clipboard.writeText(svg); toast('SVGコードをコピーしました'); }
+  catch(e){ toast('コピーできませんでした'); }
+});
+
+render();
+</script>
+</body>
+</html>
